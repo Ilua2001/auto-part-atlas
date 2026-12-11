@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Clipboard, Car as CarIcon, Pencil, Save, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, Clipboard, Car as CarIcon, Loader2, Pencil, Save, Trash2, X } from 'lucide-react';
+import { extractVin } from '@/lib/vin';
 import PartsSelector from '@/components/PartsSelector';
 import CarPickerModal, { type CarPick } from '@/components/CarPickerModal';
 import {
   CATEGORY_LABELS,
   FINISH_LABELS,
+  TECHNIQUE_LABELS,
+  type Technique,
   todayISO,
   uid,
   type CarEntry,
@@ -53,6 +56,9 @@ export default function CarFormModal({
   const [showSavePreset, setShowSavePreset] = useState(false);
   const [presetName, setPresetName] = useState('');
   const [pasteError, setPasteError] = useState('');
+  const [technique, setTechnique] = useState<Technique | undefined>(undefined);
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -67,6 +73,7 @@ export default function CarFormModal({
       setVin(editing.vin);
       setFinish(editing.finish);
       setCategory(editing.category);
+      setTechnique(editing.technique);
       setSelected(editing.parts);
       setNotes(editing.notes);
       setDate(editing.date);
@@ -77,6 +84,7 @@ export default function CarFormModal({
       setVin('');
       setFinish('gloss');
       setCategory('full');
+      setTechnique(undefined);
       setSelected([]);
       setNotes('');
       setDate(todayISO());
@@ -127,6 +135,23 @@ export default function CarFormModal({
     }
   };
 
+  const scanVin = async (file: File) => {
+    setPasteError('');
+    setOcrBusy(true);
+    try {
+      const { recognize } = await import('tesseract.js');
+      const { data } = await recognize(file, 'eng');
+      const found = extractVin(data.text);
+      if (found) setVin(found);
+      else setPasteError('Не удалось прочитать VIN — попробуйте ближе и ровнее');
+    } catch {
+      setPasteError('Не удалось распознать фото');
+    } finally {
+      setOcrBusy(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
   const submit = () => {
     const entry: CarEntry = {
       id: editing?.id ?? uid(),
@@ -139,6 +164,7 @@ export default function CarFormModal({
       vin: vin.trim().toUpperCase(),
       finish,
       category,
+      ...(technique ? { technique } : {}),
       parts: selected,
       notes: notes.trim(),
       date,
@@ -172,7 +198,7 @@ export default function CarFormModal({
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  ['work', 'Официальная работа'],
+                  ['work', 'Бокс / Основная'],
                   ['side', 'Халтура'],
                 ] as [Source, string][]
               ).map(([val, text]) => (
@@ -196,13 +222,13 @@ export default function CarFormModal({
 
           {/* Earnings */}
           <div>
-            <p className={label}>Мой заработок с машины, ₽</p>
+            <p className={label}>Мой заработок с машины, BYN</p>
             <input
               type="text"
               inputMode="numeric"
               value={earnings}
               onChange={(e) => setEarnings(e.target.value.replace(/\D/g, ''))}
-              placeholder="0"
+              placeholder="0 BYN"
               className={`${inputCls} !py-4 text-[32px] font-bold tracking-tight tabular-nums`}
             />
           </div>
@@ -267,6 +293,33 @@ export default function CarFormModal({
                 Вставить
               </button>
             </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) scanVin(f);
+              }}
+            />
+            <button
+              type="button"
+              disabled={ocrBusy}
+              onClick={() => fileRef.current?.click()}
+              className="press mt-2 flex w-full items-center justify-center gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.06] py-3 text-[14px] font-semibold text-zinc-200 disabled:opacity-70"
+            >
+              {ocrBusy ? (
+                <>
+                  <Loader2 size={18} className="animate-spin" /> Читаю VIN с фото...
+                </>
+              ) : (
+                <>
+                  <Camera size={18} /> Сфоткать VIN
+                </>
+              )}
+            </button>
             {pasteError && (
               <p className="mt-1.5 text-xs text-red-400">{pasteError}</p>
             )}
@@ -274,7 +327,7 @@ export default function CarFormModal({
 
           {/* Finish */}
           <div>
-            <p className={label}>Финиш пленки</p>
+            <p className={label}>Пленка</p>
             <div className="grid grid-cols-3 gap-2">
               {(Object.keys(FINISH_LABELS) as Finish[]).map((f) => (
                 <button
@@ -295,8 +348,8 @@ export default function CarFormModal({
 
           {/* Category */}
           <div>
-            <p className={label}>Категория объема</p>
-            <div className="grid grid-cols-3 gap-2">
+            <p className={label}>Что клеим</p>
+            <div className="grid grid-cols-2 gap-2">
               {(Object.keys(CATEGORY_LABELS) as Category[]).map((c) => (
                 <button
                   key={c}
@@ -309,6 +362,27 @@ export default function CarFormModal({
                   }`}
                 >
                   {CATEGORY_LABELS[c]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Technique */}
+          <div>
+            <p className={label}>Как резали</p>
+            <div className="flex flex-wrap gap-2">
+              {(Object.keys(TECHNIQUE_LABELS) as Technique[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTechnique(technique === t ? undefined : t)}
+                  className={`rounded-full px-3.5 py-2 text-[13px] font-bold transition-all duration-200 ${
+                    technique === t
+                      ? 'bg-accent text-white shadow-glow-sm'
+                      : 'border border-white/[0.06] bg-white/[0.04] text-zinc-400'
+                  }`}
+                >
+                  {TECHNIQUE_LABELS[t]}
                 </button>
               ))}
             </div>
@@ -377,7 +451,7 @@ export default function CarFormModal({
 
           {/* Scheme */}
           <div>
-            <p className={label}>Схема авто — выберите детали</p>
+            <p className={label}>Развертка — тыкай детали</p>
             <PartsSelector selected={selected} onToggle={togglePart} />
           </div>
 
@@ -407,7 +481,7 @@ export default function CarFormModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
-              placeholder="лекала / ручной рез, бренд пленки, нюансы…"
+              placeholder="бренд пленки, нюансы, подвороты…"
               className={`${inputCls} resize-none`}
             />
           </div>

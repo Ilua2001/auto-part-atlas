@@ -1,6 +1,7 @@
 export type Source = 'work' | 'side';
 export type Finish = 'gloss' | 'matte' | 'hybrid';
-export type Category = 'full' | 'risk' | 'partial';
+export type Category = 'full' | 'front' | 'risk' | 'partial';
+export type Technique = 'plotter' | 'manual' | 'combo';
 
 export interface CarEntry {
   id: string;
@@ -12,6 +13,7 @@ export interface CarEntry {
   vin: string;
   finish: Finish;
   category: Category;
+  technique?: Technique;
   parts: string[];
   notes: string;
   date: string; // YYYY-MM-DD
@@ -32,13 +34,20 @@ export interface AppData {
 export const FINISH_LABELS: Record<Finish, string> = {
   gloss: 'Глянец',
   matte: 'Мат (Сатин)',
-  hybrid: 'Гибрид / Винил',
+  hybrid: 'Гибрид / Тонировка оптики',
 };
 
 export const CATEGORY_LABELS: Record<Category, string> = {
   full: 'Целиковка',
-  risk: 'Зона риска / Морда',
-  partial: 'Частичная оклейка',
+  front: 'Морда',
+  risk: 'Зона риска',
+  partial: 'Частичка / Доклейка',
+};
+
+export const TECHNIQUE_LABELS: Record<Technique, string> = {
+  plotter: 'Лекала (плоттер)',
+  manual: 'Ручной рез (с подворотами)',
+  combo: 'Комбо',
 };
 
 export const QUICK_BRANDS = [

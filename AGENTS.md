@@ -32,4 +32,5 @@ use the editor.
 ## Project rules
 - The app (ported from Bolt) renders client-only from src/routes/index.tsx via src/components/PpfApp.tsx, because all data is in localStorage.
 - Modals nested inside animated sheets render through createPortal to document.body, since a transformed ancestor traps position: fixed.
-- Body diagram part ids live in src/lib/parts.ts; PartsSelector VIEW_PARTS maps them to the 4 views — keep both in sync when adding parts.
+- Body diagram part ids live in src/lib/parts.ts; PartsSelector draws them on one flatbed blueprint (+ SMALL_PARTS row) — add a shape or small-row entry when adding parts.
+- VIN OCR runs in the browser with tesseract.js (lazy-imported); text cleanup lives in src/lib/vin.ts with tests.

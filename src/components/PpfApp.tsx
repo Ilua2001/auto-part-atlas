@@ -5,6 +5,7 @@ import SettingsModal from '@/components/SettingsModal';
 import {
   CATEGORY_LABELS,
   FINISH_LABELS,
+  TECHNIQUE_LABELS,
   formatMoney,
   formatDate,
   loadData,
@@ -52,7 +53,7 @@ function StatCard({
         {title}
       </p>
       <p className={`mt-1.5 text-xl font-bold tabular-nums ${accent}`}>
-        {formatMoney(sum)} ₽
+        {formatMoney(sum)} BYN
       </p>
       <p className="mt-0.5 text-xs text-zinc-500">{count} авто</p>
     </div>
@@ -129,6 +130,7 @@ export default function App() {
       fullMatte: filtered.filter(
         (e) => e.category === 'full' && (e.finish === 'matte' || e.finish === 'hybrid'),
       ).length,
+      front: filtered.filter((e) => e.category === 'front').length,
       risk: filtered.filter((e) => e.category === 'risk').length,
       partial: filtered.filter((e) => e.category === 'partial').length,
     };
@@ -172,14 +174,14 @@ export default function App() {
           {/* Money */}
           <section className="animate-scale-in rounded-3xl border border-white/[0.08] bg-card p-5 shadow-glow-sm">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-              Общий доход
+              Касса и объемы · всего
             </p>
             <p className="mt-2 text-[40px] font-bold leading-none tracking-tight text-accent tabular-nums">
-              {formatMoney(totals.total)} ₽
+              {formatMoney(totals.total)} BYN
             </p>
             <div className="mt-5 flex gap-3">
               <StatCard
-                title="Работа"
+                title="Бокс / Основная"
                 sum={totals.workSum}
                 count={totals.workCount}
                 accent="text-sky-400"
@@ -194,13 +196,14 @@ export default function App() {
           </section>
 
           {/* Volume counters */}
-          <section className="grid grid-cols-5 gap-2">
+          <section className="grid grid-cols-3 gap-2">
             {[
               ['Машин', totals.cars],
               ['Глянец', totals.fullGloss],
               ['Мат', totals.fullMatte],
-              ['Риск', totals.risk],
-              ['Частичн.', totals.partial],
+              ['Морда', totals.front],
+              ['Зона риска', totals.risk],
+              ['Частичка', totals.partial],
             ].map(([label, value]) => (
               <div
                 key={label as string}
@@ -233,7 +236,7 @@ export default function App() {
               {(
                 [
                   ['all', 'Все'],
-                  ['work', 'Работа'],
+                  ['work', 'Бокс'],
                   ['side', 'Халтура'],
                 ] as [SourceFilter, string][]
               ).map(([val, label]) => (
@@ -287,17 +290,18 @@ export default function App() {
                             : 'bg-accent/15 text-accent'
                         }`}
                       >
-                        {e.source === 'work' ? 'Работа' : 'Халтура'}
+                        {e.source === 'work' ? 'Бокс' : 'Халтура'}
                       </span>
                     </div>
                     <p className="mt-1 truncate text-xs text-zinc-500">
-                      {FINISH_LABELS[e.finish]} · {CATEGORY_LABELS[e.category]}
+                      {FINISH_LABELS[e.finish]} · {CATEGORY_LABELS[e.category] ?? e.category}
+                      {e.technique && ` · ${TECHNIQUE_LABELS[e.technique]}`}
                       {e.vin && ` · ${e.vin}`}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="text-[17px] font-bold text-accent tabular-nums">
-                      {formatMoney(e.earnings)} ₽
+                      {formatMoney(e.earnings)} BYN
                     </p>
                     <p className="text-[11px] text-zinc-500">{formatDate(e.date)}</p>
                   </div>
