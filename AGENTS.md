@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- The app (ported from Bolt) renders client-only from src/routes/index.tsx via src/components/PpfApp.tsx, because all data is in localStorage.
+- Modals nested inside animated sheets render through createPortal to document.body, since a transformed ancestor traps position: fixed.
+- Body diagram part ids live in src/lib/parts.ts; PartsSelector VIEW_PARTS maps them to the 4 views — keep both in sync when adding parts.
