@@ -1,5 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { Check, Minus } from 'lucide-react';
 import { PART_LABEL } from '@/lib/parts';
+import { haptic } from '@/hooks/use-count-up';
+
+/** Front-to-back order for the preset wave. */
+const WAVE = ['bumper_front','headlight_l','headlight_r','fog_lights','fender_front_l','fender_front_r','hood_strip','hood_full','mirror_l','mirror_r','mirror_bottoms','a_pillar_l','a_pillar_r','door_front_l','door_front_r','door_cups','door_jambs','sill_l','sill_r','roof_strip','roof_full','sunroof','door_rear_l','door_rear_r','fender_rear_l','fender_rear_r','spoiler','trunk_lid','cargo_zone','rear_lights','bumper_rear','interior_gloss'];
 
 interface PartsSelectorProps {
   selected: string[];
@@ -24,8 +29,11 @@ function Zone({
   on: boolean;
   onTap: (id: string) => void;
 }) {
+  const fx = useFx(id);
   return (
     <g
+      key={fx.press}
+      className={`cursor-pointer outline-hidden ${fx.press ? 'zone-spring' : ''}`}
       role="button"
       aria-label={PART_LABEL[id] ?? id}
       aria-pressed={on}
@@ -37,7 +45,6 @@ function Zone({
           onTap(id);
         }
       }}
-      className="cursor-pointer outline-hidden"
     >
       {/* outer line of the double contour */}
       <path
@@ -47,9 +54,15 @@ function Zone({
         stroke={on ? LIME : 'rgba(220,226,235,0.16)'}
         strokeWidth={on ? 2 : 4}
         strokeLinejoin="round"
-        filter={on ? 'url(#glow)' : undefined}
-        style={{ transition: 'fill .2s, stroke .2s' }}
+        style={{ transition: 'fill .35s ease-out, stroke .35s', transitionDelay: `${fx.delay}ms` }}
       />
+      {on && (
+        <>
+          <path d={d} fill="none" stroke={LIME} strokeWidth={2.5} filter="url(#glow)" pathLength={1}
+            strokeDasharray="1 1" className="film-pour" style={{ animationDelay: `${fx.delay}ms` }} pointerEvents="none" />
+          <path d={d} fill="url(#sheen)" className="film-sheen" style={{ animationDelay: `${fx.delay + 150}ms` }} pointerEvents="none" />
+        </>
+      )}
       {/* inner line */}
       <path
         d={d}
@@ -61,6 +74,13 @@ function Zone({
       />
     </g>
   );
+}
+
+type Fx = { press: Record<string, number>; delay: Record<string, number> };
+const FxCtx = createContext<Fx>({ press: {}, delay: {} });
+function useFx(id: string) {
+  const f = useContext(FxCtx);
+  return { press: f.press[id] ?? 0, delay: f.delay[id] ?? 0 };
 }
 
 function Deco({ d, dash, fill = 'none' }: { d: string; dash?: boolean; fill?: string }) {
@@ -108,10 +128,27 @@ export default function PartsSelector({ selected, onToggle }: PartsSelectorProps
   const [toast, setToast] = useState<{ text: string; on: boolean; key: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const [press, setPress] = useState<Record<string, number>>({});
+  // Wave: when several parts turn on at once (a preset), stagger them front to back.
+  const prev = useRef(selected);
+  const [delay, setDelay] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const added = selected.filter((id) => !prev.current.includes(id));
+    prev.current = selected;
+    if (added.length > 1) {
+      const rank = (id: string) => { const i = WAVE.indexOf(id); return i < 0 ? WAVE.length : i; };
+      const sorted = [...added].sort((a, b) => rank(a) - rank(b));
+      setDelay(Object.fromEntries(sorted.map((id, i) => [id, i * 40])));
+      haptic();
+    } else if (added.length === 1) setDelay({});
+  }, [selected]);
 
   const tap = (id: string) => {
     const willBeOn = !sel.has(id);
     onToggle(id);
+    haptic();
+    setDelay({});
+    setPress((p) => ({ ...p, [id]: (p[id] ?? 0) + 1 }));
     setToast({ text: PART_LABEL[id] ?? id, on: willBeOn, key: Date.now() });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setToast(null), 1800);
@@ -124,17 +161,18 @@ export default function PartsSelector({ selected, onToggle }: PartsSelectorProps
         {toast && (
           <div
             key={toast.key}
-            className="animate-fade-in pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-bold shadow-lg"
+            className="capsule pointer-events-none absolute left-1/2 top-3 z-10 flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-bold shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl"
             style={{
-              borderColor: toast.on ? LIME : 'rgba(255,255,255,0.15)',
-              background: toast.on ? 'rgba(184,255,0,0.14)' : 'rgba(30,32,37,0.95)',
-              color: toast.on ? LIME : '#a1a1aa',
+              borderColor: toast.on ? 'rgba(184,255,0,0.45)' : 'rgba(255,255,255,0.15)',
+              background: toast.on ? 'rgba(184,255,0,0.12)' : 'rgba(30,32,37,0.55)',
+              color: toast.on ? LIME : '#d4d4d8',
             }}
           >
-            {toast.on ? '✓ ' : '− '}
+            {toast.on ? <Check size={15} strokeWidth={3} /> : <Minus size={15} strokeWidth={3} />}
             {toast.text}
           </div>
         )}
+        <FxCtx.Provider value={{ press, delay }}>
         <svg viewBox="0 0 360 520" className="block h-auto w-full select-none" style={{ WebkitTapHighlightColor: 'transparent' }}>
           <defs>
             <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse">
@@ -146,6 +184,11 @@ export default function PartsSelector({ selected, onToggle }: PartsSelectorProps
             <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
               <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor={LIME} floodOpacity="0.7" />
             </filter>
+            <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0.3" stopColor="#fff" stopOpacity="0" />
+              <stop offset="0.5" stopColor="#fff" stopOpacity="0.9" />
+              <stop offset="0.7" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
           </defs>
           <rect width="360" height="520" fill="url(#grid)" />
           <rect width="360" height="520" fill="url(#grid5)" />
@@ -180,6 +223,7 @@ export default function PartsSelector({ selected, onToggle }: PartsSelectorProps
           {z('bumper_rear', 'M120 466 L240 466 L240 478 Q238 496 222 502 Q180 512 138 502 Q122 496 120 478 Z')}
           <text x="180" y="20" textAnchor="middle" fontSize="9" fill="#52525b" letterSpacing="2">ПЕРЕД ▲</text>
         </svg>
+        </FxCtx.Provider>
       </div>
 
       <div className="grid grid-cols-5 gap-1.5">
@@ -187,16 +231,17 @@ export default function PartsSelector({ selected, onToggle }: PartsSelectorProps
           const on = sel.has(id);
           return (
             <button
-              key={id}
+              key={`${id}-${press[id] ?? 0}`}
               type="button"
               onClick={() => tap(id)}
               aria-pressed={on}
-              className="press flex min-h-[58px] items-center justify-center rounded-2xl border px-1 py-2 text-center text-[10px] font-semibold leading-tight transition-all"
+              className={`${press[id] ? 'zone-spring' : ''} press flex min-h-[58px] items-center justify-center rounded-2xl border px-1 py-2 text-center text-[10px] font-semibold leading-tight transition-all duration-300`}
               style={{
                 borderColor: on ? LIME : 'rgba(255,255,255,0.08)',
                 background: on ? 'rgba(184,255,0,0.14)' : METAL,
                 color: on ? LIME : '#a1a1aa',
-                boxShadow: on ? '0 0 12px rgba(184,255,0,0.35)' : undefined,
+                boxShadow: on ? '0 0 14px rgba(184,255,0,0.35)' : undefined,
+                transitionDelay: `${delay[id] ?? 0}ms`,
               }}
             >
               {PART_LABEL[id]}

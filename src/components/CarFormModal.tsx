@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Clipboard, Car as CarIcon, Loader2, Pencil, Save, Trash2, X } from 'lucide-react';
 import { extractVin } from '@/lib/vin';
 import PartsSelector from '@/components/PartsSelector';
+import { haptic } from '@/hooks/use-count-up';
 import CarPickerModal, { type CarPick } from '@/components/CarPickerModal';
 import {
   CATEGORY_LABELS,
@@ -169,13 +170,14 @@ export default function CarFormModal({
       notes: notes.trim(),
       date,
     };
+    haptic();
     onSave(entry);
   };
 
   const label = 'mb-2 text-[13px] font-semibold uppercase tracking-wide text-zinc-500';
 
   return (
-    <div className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center">
+    <div className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xl sm:items-center">
       <div className="animate-sheet-up safe-bottom flex h-[93vh] w-full max-w-md flex-col rounded-t-[28px] border border-white/[0.08] bg-ink shadow-[0_-8px_60px_rgba(0,0,0,0.8)] sm:h-[90vh] sm:rounded-[28px]">
         <div className="relative flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
           <div className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/20 sm:hidden" />

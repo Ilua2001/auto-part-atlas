@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Plus, Search, Settings } from 'lucide-react';
+import { useCountUp } from '@/hooks/use-count-up';
 import CarFormModal from '@/components/CarFormModal';
 import SettingsModal from '@/components/SettingsModal';
 import {
@@ -36,6 +37,11 @@ function inPeriod(entry: CarEntry, period: Period): boolean {
   return y === last.getFullYear() && m === last.getMonth() + 1;
 }
 
+function Rolling({ value, money }: { value: number; money?: boolean }) {
+  const v = useCountUp(value);
+  return <span key={value} className="digit-roll">{money ? formatMoney(v) : v}</span>;
+}
+
 function StatCard({
   title,
   sum,
@@ -53,9 +59,9 @@ function StatCard({
         {title}
       </p>
       <p className={`mt-1.5 text-xl font-bold tabular-nums ${accent}`}>
-        {formatMoney(sum)} BYN
+        <Rolling value={sum} money /> BYN
       </p>
-      <p className="mt-0.5 text-xs text-zinc-500">{count} авто</p>
+      <p className="mt-0.5 text-xs text-zinc-500"><Rolling value={count} /> авто</p>
     </div>
   );
 }
@@ -177,7 +183,7 @@ export default function App() {
               Касса и объемы · всего
             </p>
             <p className="mt-2 text-[40px] font-bold leading-none tracking-tight text-accent tabular-nums">
-              {formatMoney(totals.total)} BYN
+              <Rolling value={totals.total} money /> BYN
             </p>
             <div className="mt-5 flex gap-3">
               <StatCard
@@ -209,7 +215,7 @@ export default function App() {
                 key={label as string}
                 className="rounded-2xl border border-white/[0.06] bg-card px-1.5 py-3 text-center"
               >
-                <p className="text-xl font-bold text-white tabular-nums">{value}</p>
+                <p className="text-xl font-bold text-white tabular-nums"><Rolling value={value as number} /></p>
                 <p className="mt-0.5 text-[10px] font-medium leading-tight text-zinc-500">
                   {label}
                 </p>

@@ -192,3 +192,18 @@ input[type='date']::-webkit-calendar-picker-indicator { filter: invert(0.7); }
 .zone:focus-visible .zone-shape { stroke: #fff; }
 @keyframes flash-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }
 .flash-pill { animation: flash-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) both; }
+
+/* Premium motion */
+@keyframes zone-spring { 0% { transform: scale(1); } 35% { transform: scale(0.96); } 70% { transform: scale(1.02); } 100% { transform: scale(1); } }
+@keyframes film-pour { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes film-sheen { 0% { opacity: 0; } 30% { opacity: 0.45; } 100% { opacity: 0; } }
+@keyframes film-glow { from { opacity: 0; } to { opacity: 1; } }
+@keyframes capsule { 0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -6px) scale(0.97); filter: blur(4px); } }
+@keyframes digit-roll { from { opacity: 0; transform: translateY(40%); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+.zone-spring { transform-box: fill-box; transform-origin: center; animation: zone-spring 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.film-pour { animation: film-pour 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.film-sheen { animation: film-sheen 0.7s ease-out both; }
+.film-glow { animation: film-glow 0.45s ease-out both; }
+.capsule { animation: capsule 1.8s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.digit-roll { display: inline-block; animation: digit-roll 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .zone-spring, .film-pour, .film-sheen, .film-glow, .capsule, .digit-roll { animation: none; } }
