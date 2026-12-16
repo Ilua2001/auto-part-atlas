@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, Clipboard, Car as CarIcon, Loader2, Pencil, Save, Trash2, X } from 'lucide-react';
-import { extractVin } from '@/lib/vin';
-import PartsSelector from '@/components/PartsSelector';
-import { haptic } from '@/hooks/use-count-up';
-import CarPickerModal, { type CarPick } from '@/components/CarPickerModal';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Camera, Clipboard, Car as CarIcon, Loader2, Pencil, Save, Trash2, X } from "lucide-react";
+import { extractVin } from "@/lib/vin";
+import PartsSelector from "@/components/PartsSelector";
+import { haptic } from "@/hooks/use-count-up";
+import CarPickerModal, { type CarPick } from "@/components/CarPickerModal";
 import {
   CATEGORY_LABELS,
   FINISH_LABELS,
@@ -16,9 +16,9 @@ import {
   type Finish,
   type Preset,
   type Source,
-} from '@/lib/types';
-import { BUILTIN_PRESETS, PART_LABEL } from '@/lib/parts';
-import { formatCar } from '@/lib/carData';
+} from "@/lib/types";
+import { BUILTIN_PRESETS, PART_LABEL } from "@/lib/parts";
+import { formatCar } from "@/lib/carData";
 
 interface CarFormModalProps {
   open: boolean;
@@ -32,7 +32,7 @@ interface CarFormModalProps {
 }
 
 const inputCls =
-  'w-full rounded-2xl border border-white/[0.08] bg-white/[0.05] px-4 py-3.5 text-[15px] text-zinc-100 placeholder-zinc-600 outline-none transition focus:border-accent/60';
+  "w-full rounded-2xl border border-white/[0.08] bg-white/[0.05] px-4 py-3.5 text-[15px] text-zinc-100 placeholder-zinc-600 outline-none transition focus:border-accent/60";
 
 export default function CarFormModal({
   open,
@@ -44,19 +44,19 @@ export default function CarFormModal({
   onSavePreset,
   onDeletePreset,
 }: CarFormModalProps) {
-  const [source, setSource] = useState<Source>('work');
-  const [earnings, setEarnings] = useState('');
+  const [source, setSource] = useState<Source>("work");
+  const [earnings, setEarnings] = useState("");
   const [carPick, setCarPick] = useState<CarPick | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [vin, setVin] = useState('');
-  const [finish, setFinish] = useState<Finish>('gloss');
-  const [category, setCategory] = useState<Category>('full');
+  const [vin, setVin] = useState("");
+  const [finish, setFinish] = useState<Finish>("gloss");
+  const [category, setCategory] = useState<Category>("full");
   const [selected, setSelected] = useState<string[]>([]);
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState("");
   const [date, setDate] = useState(todayISO());
   const [showSavePreset, setShowSavePreset] = useState(false);
-  const [presetName, setPresetName] = useState('');
-  const [pasteError, setPasteError] = useState('');
+  const [presetName, setPresetName] = useState("");
+  const [pasteError, setPasteError] = useState("");
   const [technique, setTechnique] = useState<Technique | undefined>(undefined);
   const [ocrBusy, setOcrBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -65,10 +65,10 @@ export default function CarFormModal({
     if (!open) return;
     if (editing) {
       setSource(editing.source);
-      setEarnings(editing.earnings ? String(editing.earnings) : '');
+      setEarnings(editing.earnings ? String(editing.earnings) : "");
       setCarPick(
         editing.brand
-          ? { brand: editing.brand, model: editing.model ?? '', year: editing.year ?? '' }
+          ? { brand: editing.brand, model: editing.model ?? "", year: editing.year ?? "" }
           : null,
       );
       setVin(editing.vin);
@@ -79,37 +79,30 @@ export default function CarFormModal({
       setNotes(editing.notes);
       setDate(editing.date);
     } else {
-      setSource('work');
-      setEarnings('');
+      setSource("work");
+      setEarnings("");
       setCarPick(null);
-      setVin('');
-      setFinish('gloss');
-      setCategory('full');
+      setVin("");
+      setFinish("gloss");
+      setCategory("full");
       setTechnique(undefined);
       setSelected([]);
-      setNotes('');
+      setNotes("");
       setDate(todayISO());
     }
     setShowSavePreset(false);
-    setPresetName('');
-    setPasteError('');
+    setPresetName("");
+    setPasteError("");
   }, [open, editing]);
 
-  const allPresets = useMemo(
-    () => [...BUILTIN_PRESETS, ...presets],
-    [presets],
-  );
+  const allPresets = useMemo(() => [...BUILTIN_PRESETS, ...presets], [presets]);
 
-  const carName = carPick
-    ? [carPick.brand, carPick.model].filter(Boolean).join(' ')
-    : '';
+  const carName = carPick ? [carPick.brand, carPick.model].filter(Boolean).join(" ") : "";
 
   if (!open) return null;
 
   const togglePart = (id: string) =>
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id],
-    );
+    setSelected((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
 
   const applyPreset = (parts: string[]) => {
     setSelected((prev) => {
@@ -118,38 +111,40 @@ export default function CarFormModal({
     });
   };
 
+  const resetAll = () => setSelected([]);
+
   const savePreset = () => {
     const name = presetName.trim();
     if (!name) return;
     onSavePreset({ id: uid(), name, parts: [...selected] });
-    setPresetName('');
+    setPresetName("");
     setShowSavePreset(false);
   };
 
   const pasteVin = async () => {
-    setPasteError('');
+    setPasteError("");
     try {
       const text = await navigator.clipboard.readText();
-      if (text) setVin(text.replace(/\s/g, '').slice(0, 17).toUpperCase());
+      if (text) setVin(text.replace(/\s/g, "").slice(0, 17).toUpperCase());
     } catch {
-      setPasteError('Не удалось прочитать буфер обмена');
+      setPasteError("Не удалось прочитать буфер обмена");
     }
   };
 
   const scanVin = async (file: File) => {
-    setPasteError('');
+    setPasteError("");
     setOcrBusy(true);
     try {
-      const { recognize } = await import('tesseract.js');
-      const { data } = await recognize(file, 'eng');
+      const { recognize } = await import("tesseract.js");
+      const { data } = await recognize(file, "eng");
       const found = extractVin(data.text);
       if (found) setVin(found);
-      else setPasteError('Не удалось прочитать VIN — попробуйте ближе и ровнее');
+      else setPasteError("Не удалось прочитать VIN — попробуйте ближе и ровнее");
     } catch {
-      setPasteError('Не удалось распознать фото');
+      setPasteError("Не удалось распознать фото");
     } finally {
       setOcrBusy(false);
-      if (fileRef.current) fileRef.current.value = '';
+      if (fileRef.current) fileRef.current.value = "";
     }
   };
 
@@ -174,7 +169,7 @@ export default function CarFormModal({
     onSave(entry);
   };
 
-  const label = 'mb-2 text-[13px] font-semibold uppercase tracking-wide text-zinc-500';
+  const label = "mb-2 text-[13px] font-semibold uppercase tracking-wide text-zinc-500";
 
   return (
     <div className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xl sm:items-center">
@@ -182,7 +177,7 @@ export default function CarFormModal({
         <div className="relative flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
           <div className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/20 sm:hidden" />
           <h2 className="text-[17px] font-bold text-white">
-            {editing ? 'Редактировать' : 'Добавить авто'}
+            {editing ? "Редактировать" : "Добавить авто"}
           </h2>
           <button
             onClick={onClose}
@@ -200,8 +195,8 @@ export default function CarFormModal({
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  ['work', 'Бокс / Основная'],
-                  ['side', 'Халтура'],
+                  ["work", "официальная работа"],
+                  ["side", "Халтура"],
                 ] as [Source, string][]
               ).map(([val, text]) => (
                 <button
@@ -210,10 +205,10 @@ export default function CarFormModal({
                   onClick={() => setSource(val)}
                   className={`rounded-2xl px-3 py-3.5 text-sm font-bold transition-all duration-200 ${
                     source === val
-                      ? val === 'work'
-                        ? 'bg-sky-500/90 text-white shadow-[0_0_16px_rgba(56,189,248,0.3)]'
-                        : 'bg-accent text-white shadow-glow-sm'
-                      : 'border border-white/[0.06] bg-white/[0.04] text-zinc-400'
+                      ? val === "work"
+                        ? "bg-sky-500/90 text-white shadow-[0_0_16px_rgba(56,189,248,0.3)]"
+                        : "bg-accent text-white shadow-glow-sm"
+                      : "border border-white/[0.06] bg-white/[0.04] text-zinc-400"
                   }`}
                 >
                   {text}
@@ -229,7 +224,7 @@ export default function CarFormModal({
               type="text"
               inputMode="numeric"
               value={earnings}
-              onChange={(e) => setEarnings(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => setEarnings(e.target.value.replace(/\D/g, ""))}
               placeholder="0 BYN"
               className={`${inputCls} !py-4 text-[32px] font-bold tracking-tight tabular-nums`}
             />
@@ -322,9 +317,7 @@ export default function CarFormModal({
                 </>
               )}
             </button>
-            {pasteError && (
-              <p className="mt-1.5 text-xs text-red-400">{pasteError}</p>
-            )}
+            {pasteError && <p className="mt-1.5 text-xs text-red-400">{pasteError}</p>}
           </div>
 
           {/* Finish */}
@@ -338,8 +331,8 @@ export default function CarFormModal({
                   onClick={() => setFinish(f)}
                   className={`rounded-2xl px-2 py-3 text-xs font-bold transition-all duration-200 ${
                     finish === f
-                      ? 'bg-accent text-white shadow-glow-sm'
-                      : 'border border-white/[0.06] bg-white/[0.04] text-zinc-400'
+                      ? "bg-accent text-white shadow-glow-sm"
+                      : "border border-white/[0.06] bg-white/[0.04] text-zinc-400"
                   }`}
                 >
                   {FINISH_LABELS[f]}
@@ -359,8 +352,8 @@ export default function CarFormModal({
                   onClick={() => setCategory(c)}
                   className={`rounded-2xl px-2 py-3 text-xs font-bold transition-all duration-200 ${
                     category === c
-                      ? 'bg-accent text-white shadow-glow-sm'
-                      : 'border border-white/[0.06] bg-white/[0.04] text-zinc-400'
+                      ? "bg-accent text-white shadow-glow-sm"
+                      : "border border-white/[0.06] bg-white/[0.04] text-zinc-400"
                   }`}
                 >
                   {CATEGORY_LABELS[c]}
@@ -380,8 +373,8 @@ export default function CarFormModal({
                   onClick={() => setTechnique(technique === t ? undefined : t)}
                   className={`rounded-full px-3.5 py-2 text-[13px] font-bold transition-all duration-200 ${
                     technique === t
-                      ? 'bg-accent text-white shadow-glow-sm'
-                      : 'border border-white/[0.06] bg-white/[0.04] text-zinc-400'
+                      ? "bg-accent text-white shadow-glow-sm"
+                      : "border border-white/[0.06] bg-white/[0.04] text-zinc-400"
                   }`}
                 >
                   {TECHNIQUE_LABELS[t]}
@@ -453,8 +446,12 @@ export default function CarFormModal({
 
           {/* Scheme */}
           <div>
-            <p className={label}>Развертка — тыкай детали</p>
-            <PartsSelector selected={selected} onToggle={togglePart} />
+            <PartsSelector
+              selected={selected}
+              onToggle={togglePart}
+              onApplyPreset={applyPreset}
+              onResetAll={resetAll}
+            />
           </div>
 
           {/* Selected parts list */}
@@ -513,7 +510,7 @@ export default function CarFormModal({
             <button
               type="button"
               onClick={() => {
-                if (confirm('Удалить эту запись?')) onDelete(editing.id);
+                if (confirm("Удалить эту запись?")) onDelete(editing.id);
               }}
               className="press flex w-full items-center justify-center gap-2 rounded-2xl border border-red-500/25 bg-red-500/10 py-3 text-sm font-bold text-red-400"
             >

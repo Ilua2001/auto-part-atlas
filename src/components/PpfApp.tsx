@@ -187,7 +187,7 @@ export default function App() {
             </p>
             <div className="mt-5 flex gap-3">
               <StatCard
-                title="Бокс / Основная"
+                title="официальная работа"
                 sum={totals.workSum}
                 count={totals.workCount}
                 accent="text-sky-400"
@@ -242,7 +242,7 @@ export default function App() {
               {(
                 [
                   ['all', 'Все'],
-                  ['work', 'Бокс'],
+                  ['work', 'Работа'],
                   ['side', 'Халтура'],
                 ] as [SourceFilter, string][]
               ).map(([val, label]) => (
@@ -296,7 +296,7 @@ export default function App() {
                             : 'bg-accent/15 text-accent'
                         }`}
                       >
-                        {e.source === 'work' ? 'Бокс' : 'Халтура'}
+                        {e.source === 'work' ? 'Работа' : 'Халтура'}
                       </span>
                     </div>
                     <p className="mt-1 truncate text-xs text-zinc-500">
